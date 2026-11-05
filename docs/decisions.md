@@ -103,6 +103,11 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   germanywestcentral, austriaeast, swedencentral); westeurope was refused, so the app runs
   in **germanywestcentral**. Live: https://banking-intent-router.happyforest-72d32596.germanywestcentral.azurecontainerapps.io
   Checked 3 messages (2 auto, 1 human), ~150 ms per request warm. Cold start not yet measured.
+  Committed + pushed (bdeb282). **Next session starts here:** (1) budget alert, email
+  above $5/month, Osman to say yes (risk: public endpoint, a bot could burn the $100
+  credit, ~$70-80/month worst case, then Azure switches the app off); (2) measure cold
+  start, put the number in README; (3) add live link to CV bullets; (4) Osman deletes the
+  unused GHCR read token if made. Later: renew student credit ~Nov 2027.
 
 ## Part 3 findings (LLM)
 
