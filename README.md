@@ -251,7 +251,11 @@ The fine-tuned DistilBERT (seed 44) runs as a FastAPI app with confidence routin
 in. Messages below the threshold chosen on validation (0.86, for 97% precision) come back
 with `"route": "human"`.
 
-**Live demo:** coming soon (Azure).
+**Live demo:** https://banking-intent-router.happyforest-72d32596.germanywestcentral.azurecontainerapps.io
+(Azure Container Apps, Germany West Central, 1 vCPU / 2 GiB). The app scales to zero when
+nobody uses it, so the first request after a few idle minutes waits while the container
+starts (cold start); after that, requests take about 150 ms end to end from Poland.
+Deploy with `deploy/azure.sh push` then `deploy/azure.sh deploy`.
 
 Run it locally in Docker (the model folder is not in git, so train it first; see
 Reproduce):

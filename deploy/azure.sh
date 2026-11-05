@@ -5,8 +5,9 @@
 #   deploy/azure.sh deploy   create or update the Azure app; prints the public URL
 #
 # Needs: docker, gh (token with write:packages), az (logged in with `az login`).
-# While the image is private, set GHCR_READ_TOKEN to a GitHub token with only read:packages
+# While the image is private, Azure needs GHCR_READ_TOKEN: a GitHub token with only read:packages
 # (Azure stores it; the gh login token can see every private repo, so it isn't used here).
+# It is read from .env (gitignored, and kept out of the image by .dockerignore).
 # Azure's servers are amd64; the M2 is arm64, so the image is built for linux/amd64.
 set -euo pipefail
 
@@ -15,7 +16,8 @@ IMAGE=ghcr.io/dombayj/$APP
 TAG=$(git rev-parse --short HEAD)
 GROUP=$APP-rg
 ENV=$APP-env
-LOCATION=${LOCATION:-westeurope}  # Azure for Students may only allow some regions
+LOCATION=${LOCATION:-germanywestcentral}  # Azure for Students allows only 5 EU regions; Frankfurt is closest
+GHCR_READ_TOKEN=${GHCR_READ_TOKEN:-$(grep -s '^GHCR_READ_TOKEN=' .env | cut -d= -f2- || true)}
 
 push() {
   gh auth token | docker login ghcr.io -u dombayj --password-stdin

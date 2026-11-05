@@ -97,6 +97,12 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   "live demo: coming soon"). Osman chose **Azure Container Apps, scale to zero**: about
   free within the monthly free grant; first visit after idle waits for a cold start.
   Prep before approval: amd64 image, deploy script, Azure CLI installed.
+- **2026-11-06 (Part 6 deployed):** Student Pack approved. Repo made public before the
+  deploy (not at the end), so the GHCR image was made public too and no read-only registry
+  token is needed. Azure for Students only allows 5 regions (norwayeast, italynorth,
+  germanywestcentral, austriaeast, swedencentral); westeurope was refused, so the app runs
+  in **germanywestcentral**. Live: https://banking-intent-router.happyforest-72d32596.germanywestcentral.azurecontainerapps.io
+  Checked 3 messages (2 auto, 1 human), ~150 ms per request warm. Cold start not yet measured.
 
 ## Part 3 findings (LLM)
 
@@ -195,6 +201,7 @@ both models.
 | 2026-10-28 | 6 | Repo private until the README is final; API returns intent, confidence, route, 2 runner-ups; demo page with 5 example buttons, no caching, nothing stored | Osman's choices; runner-ups help the human agent and show the model's doubt |
 | 2026-10-28 | 6 | Demo examples, option A: keep "cash out abroad" (confident mistake, 91%, auto) and replace the top-up example with "My money hasn't shown up yet" (56%, human) | Shows both a real error that passes routing and a real banking message routed to a human; no showroom |
 | 2026-10-29 | 6 | Azure Container Apps, scales to zero when idle (option A); app name `banking-intent-router`; no URL in README/CV until live | Costs ~nothing inside the monthly free grant, keeps the $100 credit. Trade-off: first visit after idle waits for a cold start. App Service (always on, ~$13/month) rejected |
+| 2026-11-06 | 6 | Region germanywestcentral; GHCR image public, no registry token | Student subscription allows only 5 regions, Frankfurt is closest; repo was already public |
 | 2026-10-27 | 2 | No class weights first; then one run with weights on | One change per experiment; comparable with the baseline |
 | 2026-10-21 | 4 | Do the learning-curve experiment (5/10/25/50 examples per intent) | Answers *when* fine-tuning beats the LLM; Osman wants to learn as much as possible |
 
