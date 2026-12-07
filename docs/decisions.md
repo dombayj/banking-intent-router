@@ -198,6 +198,21 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   statements)**: the server is small, so 100% says little; the useful next step is
   tests for more behaviours (Part B), not a higher number. Option for later: secretless
   (OIDC) analysis instead of a stored token.
+- **2026-12-07 (PR #1 merged, e92df84):** all 7 checks green (lint, test, docker, trivy,
+  sonar, plus GitHub's Trivy and SonarCloud result checks); Sonar quality gate on the PR
+  passed with 0 new issues. Osman: Sonar stays **report-only** (not a required check).
+  Osman decided to skip Part B (more tests, load test) and to postpone Part D (triage
+  script); CV updated locally with the CI / Trivy / SonarQube / AI-ready-repo lines (CV
+  file never committed). Osman has now used GitHub Copilot.
+- **2026-12-07 (Sonar blind spot found):** after switching to CI-based analysis the
+  issue count fell from 7 to 4, but not because anything was fixed: `sonar.sources`
+  listed only `app,src`, so the Dockerfile (3 of the 7 findings) was no longer scanned.
+  Fixed by adding `Dockerfile` to `sonar.sources`. Lesson: a falling count needs a reason
+  before it counts as an improvement.
+- **2026-12-07 (Dependabot):** opened 5 PRs (#2–#6) on its first run, all major-version
+  bumps of pinned actions (setup-python 5→7, cache 4→6, upload-sarif 3→4,
+  download-artifact 4→8, ruff-action 3→4). Not merged yet: to decide with Osman.
+- **2026-12-07 (README):** CI and security section, badges (CI, quality gate, Hugging Face).
 
 ## Part 3 findings (LLM)
 
