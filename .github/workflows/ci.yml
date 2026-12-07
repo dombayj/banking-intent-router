@@ -74,3 +74,64 @@ jobs:
           curl -sf -X POST localhost:8000/classify -H "Content-Type: application/json" \
                -d '{"text": "I still have not received my new card"}' | tee /dev/stderr \
             | grep -q '"intent":"card_arrival"'
+
+  # Security scans with Trivy (Aqua Security). REPORT-ONLY for now: findings are uploaded
+  # but never fail the build. The failing rule gets chosen after looking at real findings.
+  trivy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write   # to upload results to the repo's Security tab
+    env:
+      TRIVY_VERSION: "0.77.0"
+      # SHA-256 of the official Linux binary, copied from the release's checksums file on
+      # 2026-12-07. Hard-coded, so a later tampered release cannot slip in unnoticed.
+      TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Trivy (pinned version, checksum verified)
+        run: |
+          f="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfLO "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$f"
+          echo "${TRIVY_SHA256}  $f" | sha256sum --check
+          tar -xzf "$f" trivy && sudo mv trivy /usr/local/bin/ && trivy --version
+      - *model-cache
+      - name: Download the model from Hugging Face Hub
+        run: |
+          [ -f "$MODEL_DIR/model.safetensors" ] || {
+            pip install huggingface_hub==2.2.0
+            hf download "$HF_MODEL_REPO" --revision "$HF_MODEL_REVISION" --local-dir "$MODEL_DIR" \
+              --include "*.json" --include "*.safetensors"
+          }
+      - name: Build the Docker image
+        run: docker build -t banking-intent-router:ci .
+      - name: Scan the image (known vulnerabilities + leaked secrets)
+        run: |
+          trivy image --scanners vuln,secret --format json --output trivy-image.json \
+            banking-intent-router:ci
+          trivy convert --format table trivy-image.json | tail -n 60
+      - name: Scan the repository (Dockerfile misconfigurations + secrets in code)
+        run: |
+          trivy fs --scanners misconfig,secret --skip-dirs models --format json \
+            --output trivy-repo.json .
+          trivy convert --format table trivy-repo.json
+      - name: Convert to SARIF for the Security tab
+        run: |
+          trivy convert --format sarif --output trivy-image.sarif trivy-image.json
+          trivy convert --format sarif --output trivy-repo.sarif trivy-repo.json
+      - name: Upload image findings to the Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+      - name: Upload repository findings to the Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-repo.sarif
+          category: trivy-repo
+      - name: Keep the raw JSON (input for the triage script)
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-results
+          path: trivy-*.json
+          retention-days: 30

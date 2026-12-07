@@ -150,6 +150,15 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   pull request; `lint`, `test`, `docker` must pass; branch must be up to date with main;
   applies to the repo owner too (no direct pushes to main). No approving review required
   (solo project: you cannot approve your own PR). **Next:** Trivy job in the same PR.
+- **2026-12-07 (Trivy decided):** new CI job `trivy`, separate from `docker` (it rebuilds
+  the image, ~1.5 min, in parallel). Scans all three: image vulnerabilities + secrets in
+  the image (`trivy image`), Dockerfile misconfigurations + secrets in the repo (`trivy
+  fs`). **Report-only on the first run** (never fails CI); the failing rule is chosen after
+  seeing real findings, like a threshold chosen on validation. Results go to the repo's
+  Security tab (SARIF) and as JSON artifacts (input for Part D). Trivy is installed as
+  a pinned binary (v0.77.0) with a hard-coded SHA-256, not via `aquasecurity/trivy-action`:
+  the action's tags were hijacked in a 2026 supply-chain attack, and a pinned, checksummed
+  binary cannot change under us. Not yet a required check.
 
 ## Part 3 findings (LLM)
 
