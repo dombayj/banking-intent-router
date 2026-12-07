@@ -145,6 +145,11 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   root on the import path; plain `pytest` (CI, and the README's `pytest tests/`) does not,
   so the README command had been broken all along. Fix: `pytest.ini` with
   `pythonpath = .`. A bug CI found on its first run that local runs hid.
+- **2026-12-07 (CI green, main protected):** second run all green (lint 5 s, test 1 min
+  2 s with 5/5 tests, docker 1 min 39 s). Branch protection on `main`: changes only via
+  pull request; `lint`, `test`, `docker` must pass; branch must be up to date with main;
+  applies to the repo owner too (no direct pushes to main). No approving review required
+  (solo project: you cannot approve your own PR). **Next:** Trivy job in the same PR.
 
 ## Part 3 findings (LLM)
 
