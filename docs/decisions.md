@@ -159,6 +159,25 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   a pinned binary (v0.77.0) with a hard-coded SHA-256, not via `aquasecurity/trivy-action`:
   the action's tags were hijacked in a 2026 supply-chain attack, and a pinned, checksummed
   binary cannot change under us. Not yet a required check.
+- **2026-12-07 (first Trivy scan, run 47825795290, before fixes):** repo scan clean (no
+  misconfig, no secrets). Image: 280 findings = **148 distinct CVEs** (one CVE is listed once
+  per affected package, e.g. a util-linux CVE ×8): 0 CRITICAL, 21 HIGH, 46 MEDIUM, 81
+  LOW/UNKNOWN; 55 have a fix. HIGH with a fix: Debian OpenSSL (2 CVEs) and zstd (1);
+  Python: urllib3, msgpack, setuptools 70.3.0 (all **bundled inside pip**, not server
+  dependencies; Claude first called urllib3/msgpack runtime dependencies, then checked
+  `pip/_vendor/vendor.txt` and corrected it), setuptools 78.1.0 with its bundled wheel and
+  jaraco.context. HIGH without a fix: util-linux mount/nsenter, systemd-homed, ncurses,
+  sqlite FTS5, perl Archive::Tar: mostly local privilege escalation, not reachable in a
+  non-root container that only serves port 8000 (judgement, to be checked in Part D).
+- **2026-12-07 (Trivy fixes and rule, Osman decided all three):** (1) Dockerfile:
+  `apt-get upgrade` (OpenSSL 3.5.10, zstd deb13u1), upgrade setuptools to 84.2.1 (bundles
+  wheel 0.46.3, jaraco.context 6.1.0), uninstall pip after installing. Checked locally:
+  app answers, torch/transformers/fastapi import, pip gone. (2) CI rule: `trivy` job fails
+  on HIGH/CRITICAL vulnerabilities **with a fix**, any HIGH/CRITICAL secret, or HIGH/CRITICAL
+  Dockerfile misconfig; unfixable ones are reported only (failing on them would keep CI red
+  over things we cannot change, and people learn to ignore a red CI). (3) Every GitHub
+  Action pinned to a full commit SHA (version in a comment); `.github/dependabot.yml` opens
+  a weekly PR when an action has a new release.
 
 ## Part 3 findings (LLM)
 

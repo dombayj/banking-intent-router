@@ -21,16 +21,16 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/ruff-action@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: astral-sh/ruff-action@4919ec5cf1f49eff0871dbcea0da843445b837e6  # v3.6.1
         with:
           version: "0.17.6"   # pinned: newer ruff versions can enable new default rules
 
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: "3.13"
           cache: pip
@@ -41,7 +41,7 @@ jobs:
           pip install -r requirements-dev.txt
       - &model-cache
         name: Cache the model
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
         with:
           path: ${{ env.MODEL_DIR }}
           key: model-${{ env.HF_MODEL_REPO }}-${{ env.HF_MODEL_REVISION }}
@@ -56,7 +56,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - *model-cache
       - name: Download the model from Hugging Face Hub
         run: |
@@ -75,8 +75,10 @@ jobs:
                -d '{"text": "I still have not received my new card"}' | tee /dev/stderr \
             | grep -q '"intent":"card_arrival"'
 
-  # Security scans with Trivy (Aqua Security). REPORT-ONLY for now: findings are uploaded
-  # but never fail the build. The failing rule gets chosen after looking at real findings.
+  # Security scans with Trivy (Aqua Security). Every finding is uploaded (Security tab +
+  # JSON artifact). The job FAILS only on: HIGH/CRITICAL vulnerabilities that have a fix,
+  # any HIGH/CRITICAL secret, or HIGH/CRITICAL Dockerfile misconfiguration. Unfixable
+  # findings are reported, not failed on (rule chosen after seeing the first scan).
   trivy:
     runs-on: ubuntu-latest
     permissions:
@@ -88,7 +90,7 @@ jobs:
       # 2026-12-07. Hard-coded, so a later tampered release cannot slip in unnoticed.
       TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - name: Install Trivy (pinned version, checksum verified)
         run: |
           f="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
@@ -120,18 +122,27 @@ jobs:
           trivy convert --format sarif --output trivy-image.sarif trivy-image.json
           trivy convert --format sarif --output trivy-repo.sarif trivy-repo.json
       - name: Upload image findings to the Security tab
-        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6  # v3.39.5
         with:
           sarif_file: trivy-image.sarif
           category: trivy-image
       - name: Upload repository findings to the Security tab
-        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6  # v3.39.5
         with:
           sarif_file: trivy-repo.sarif
           category: trivy-repo
       - name: Keep the raw JSON (input for the triage script)
-        uses: actions/upload-artifact@v4
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: trivy-results
           path: trivy-*.json
           retention-days: 30
+      - name: Fail on fixable HIGH/CRITICAL findings
+        run: |
+          trivy image --skip-db-update --scanners vuln,secret --severity HIGH,CRITICAL \
+            --ignore-unfixed --exit-code 1 banking-intent-router:ci
+          trivy fs --scanners misconfig,secret --skip-dirs models --severity HIGH,CRITICAL \
+            --exit-code 1 .
