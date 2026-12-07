@@ -1,0 +1,76 @@
+# Runs on every pull request and every push to main. Branch protection on main requires
+# all three jobs to pass before a pull request can be merged.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # The served model (DistilBERT, seed 44) lives on Hugging Face Hub, not in git.
+  # REVISION pins an exact commit of the model repo, so CI always tests the same weights.
+  HF_MODEL_REPO: dombayj/banking77-distilbert-router
+  HF_MODEL_REVISION: d24818d3104147f04660caac9c7bbbe94ccdfaf0
+  MODEL_DIR: models/finetune_lr0.0002_bs32_cw-none_seed44_20261027T171332Z
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
+        with:
+          version: "0.17.6"   # pinned: newer ruff versions can enable new default rules
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install dependencies (CPU-only PyTorch, as in the Docker image)
+        run: |
+          pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-dev.txt
+      - &model-cache
+        name: Cache the model
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MODEL_DIR }}
+          key: model-${{ env.HF_MODEL_REPO }}-${{ env.HF_MODEL_REVISION }}
+      - name: Download the model from Hugging Face Hub
+        run: |
+          [ -f "$MODEL_DIR/model.safetensors" ] || \
+            hf download "$HF_MODEL_REPO" --revision "$HF_MODEL_REVISION" --local-dir "$MODEL_DIR" \
+              --include "*.json" --include "*.safetensors"
+      - name: Run tests
+        run: pytest tests/ -v
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - *model-cache
+      - name: Download the model from Hugging Face Hub
+        run: |
+          [ -f "$MODEL_DIR/model.safetensors" ] || {
+            pip install huggingface_hub==2.2.0
+            hf download "$HF_MODEL_REPO" --revision "$HF_MODEL_REVISION" --local-dir "$MODEL_DIR" \
+              --include "*.json" --include "*.safetensors"
+          }
+      - name: Build the Docker image
+        run: docker build -t banking-intent-router:ci .
+      - name: Smoke test the container
+        run: |
+          docker run -d --name app -p 8000:8000 banking-intent-router:ci
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 2; done
+          curl -sf -X POST localhost:8000/classify -H "Content-Type: application/json" \
+               -d '{"text": "I still have not received my new card"}' | tee /dev/stderr \
+            | grep -q '"intent":"card_arrival"'

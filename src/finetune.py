@@ -19,7 +19,7 @@ import json
 import platform
 import random
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import mlflow
@@ -28,8 +28,11 @@ import pandas as pd
 import torch
 import transformers
 from sklearn.metrics import accuracy_score, f1_score
-from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
-                          get_linear_schedule_with_warmup)
+from transformers import (
+    AutoModelForSequenceClassification,
+    AutoTokenizer,
+    get_linear_schedule_with_warmup,
+)
 
 BASE_MODEL = "distilbert-base-uncased"
 MAX_LENGTH = 128  # longest train message is well under this; nothing is cut off
@@ -64,7 +67,7 @@ def versions() -> dict:
 
 
 def utc_stamp() -> str:
-    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    return datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
 def save_json(path: Path, payload: dict) -> None:

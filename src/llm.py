@@ -20,7 +20,7 @@ import os
 import platform
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -184,7 +184,7 @@ def run(args) -> None:
     if args.limit:
         print("(--limit used: smoke test, not saved or logged)")
         return
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     run_name = f"llm_{shots.replace('-', '')}_{args.effort}_{args.split}"
     path = RESULTS_DIR / f"{run_name}_{stamp}.json"
     payload = {

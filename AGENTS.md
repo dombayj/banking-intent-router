@@ -32,12 +32,18 @@ It is a portfolio project: the documentation (`README.md`, `docs/decisions.md`,
 ```bash
 python3 -m venv .venv && source .venv/bin/activate   # Python 3.13
 pip install -r requirements.txt
+ruff check .                                          # lint (CI pins ruff 0.17.6)
 pytest tests/                                         # needs the seed 44 model in models/
 uvicorn app.main:app --port 8000                      # run the server locally
 docker build -t banking-intent-router . && docker run --rm -p 8000:8000 banking-intent-router
 ```
 
-The full experiment pipeline is in the "Reproduce" section of `README.md`.
+The full experiment pipeline is in the "Reproduce" section of `README.md`. The served
+model is also on Hugging Face Hub (`dombayj/banking77-distilbert-router`); CI downloads it
+from there.
+
+CI (`.github/workflows/ci.yml`) runs ruff, pytest and a Docker build + smoke test on every
+pull request. `main` is protected: merge only through a pull request with all checks green.
 
 ## Rules
 
@@ -73,6 +79,6 @@ point out the rule instead.
 
 ## Before you say a change is done
 
-- Run `pytest tests/` and report the result honestly, including failures.
+- Run `ruff check .` and `pytest tests/`, and report the result honestly, including failures.
 - If you changed behaviour, update `README.md` (and the test count it states).
 - Do not claim a number you did not measure. Point to the results file it came from.

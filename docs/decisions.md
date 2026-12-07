@@ -128,6 +128,17 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   get around it. Committed. **Check postponed** (Osman's choice, to start CI first): fresh Copilot (VS Code;
   Copilot Chat does not install in Cursor) and Claude Code sessions, same 5 questions,
   fake `.env` swapped in first; do before the CV day. Next: Part C (CI) before Part B.
+- **2026-12-07 (Part C decided):** CI = GitHub Actions on every PR and push to main:
+  3 jobs, `lint` (ruff, pinned 0.17.6), `test` (pytest), `docker` (build + smoke test
+  `/health` and one `/classify`). Decisions: (1) CI gets the model from **Hugging Face
+  Hub** (public repo `dombayj/banking77-distilbert-router`, uploaded 2026-12-07, revision `d24818d`; downloaded weights checked byte-identical, tests 5/5 on them, with model card from
+  `deploy/hf/README.md`, revision pinned in `ci.yml`); not a GitHub Release, not a fake
+  model, because tests should check the real model and the Docker build needs it anyway.
+  (2) **ruff default rules** (not the stricter set): 6 issues found, all auto-fixed
+  (unused numpy import, unsorted imports, `timezone.utc` → `UTC`, stale `noqa`); tests
+  still 5/5. (3) **Branch protection on main**: merging needs all 3 jobs green. CI
+  installs only `requirements-dev.txt` (serve packages + pytest), not the full research
+  stack. Trivy + SonarCloud come next, in the same workflow.
 
 ## Part 3 findings (LLM)
 
