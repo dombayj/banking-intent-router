@@ -1,5 +1,9 @@
 # Banking Support Intent Router
 
+[![CI](https://github.com/dombayj/banking-intent-router/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dombayj/banking-intent-router/actions/workflows/ci.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=dombayj_banking-intent-router&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=dombayj_banking-intent-router)
+[![Model on Hugging Face](https://img.shields.io/badge/model-Hugging%20Face-yellow)](https://huggingface.co/dombayj/banking77-distilbert-router)
+
 Routing bank customer messages ("my card hasn't arrived", "why was I charged a fee?") to
 the right one of 77 intents, and measuring when a small fine-tuned model beats an LLM API
 on accuracy, latency and cost.
@@ -298,6 +302,53 @@ A vague message like "is it ok" gets 0.41 confidence and `"route": "human"`.
 
 Nothing the user types is stored or logged. Tests: `pytest tests/` (5 tests).
 
+## CI and security
+
+Every pull request runs these checks in GitHub Actions
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). `main` is protected: changes
+go in only through a pull request, and `lint`, `test`, `docker` and `trivy` must pass.
+
+| Job | What it checks |
+|---|---|
+| `lint` | ruff (default rules) |
+| `test` | pytest against the real served model, downloaded from [Hugging Face Hub](https://huggingface.co/dombayj/banking77-distilbert-router) at a pinned revision; coverage report |
+| `docker` | builds the image, starts it, checks `/health` and that one `/classify` call returns the right intent |
+| `trivy` | [Trivy](https://trivy.dev) scans the image (known vulnerabilities, leaked secrets) and the repo (Dockerfile misconfigurations, secrets). Fails on HIGH/CRITICAL vulnerabilities **that have a fix**, and on any secret or serious misconfiguration |
+| `sonar` | [SonarQube Cloud](https://sonarcloud.io/summary/new_code?id=dombayj_banking-intent-router) code quality and security analysis, with the coverage from `test`. Report-only |
+
+All findings also go to the repository's Security tab. The first CI run caught a real
+bug: the documented test command (`pytest tests/`) only worked as `python -m pytest`,
+because the repo root was not on the import path.
+
+**Trivy, Docker image, before and after fixing** (the fixes: apply Debian security
+updates, upgrade setuptools, remove pip from the final image; pip carries its own old
+copies of urllib3, msgpack and setuptools):
+
+| | Before | After |
+|---|---|---|
+| Distinct vulnerabilities | 148 | 123 |
+| CRITICAL | 0 | 0 |
+| HIGH | 21 | 11 (none has a fix yet) |
+| **HIGH with a fix available** | **10** | **0** |
+
+The remaining HIGH findings are mostly local privilege escalation in system tools
+(util-linux mount, systemd-homed) that this container never runs: it runs as a non-root
+user and only serves port 8000. Once a fix for any of them is released, the next CI run fails until the image is rebuilt with it.
+
+**Supply chain:** every GitHub Action is pinned to a full commit SHA, Trivy is installed
+as a pinned binary with a hard-coded checksum (the `trivy-action` tags were hijacked in
+a 2026 supply-chain attack), and Dependabot opens a pull request when an action has a
+new release.
+
+**Coverage:** 100% of the server code (`app/`, 49 statements) runs during the tests.
+The server is small, so this mainly shows that nothing is untested, not that every
+behaviour is checked. The experiment scripts in `src/` are scanned but not counted.
+
+**AI coding assistants:** [`AGENTS.md`](AGENTS.md) holds the project's rules (for
+example: tune only on validation, never read `.env`) for any assistant. `CLAUDE.md`
+imports it, `.github/copilot-instructions.md` points to it, and
+`.claude/settings.json` blocks Claude Code from reading `.env`.
+
 ## Reproduce
 
 ```bash
@@ -305,6 +356,10 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # add your OpenAI key
 ```
+
+Checks as in CI: `pip install -r requirements-dev.txt`, then `ruff check .` and
+`pytest --cov=app` (needs the seed 44 model in `models/`, or download it with
+`hf download dombayj/banking77-distilbert-router --local-dir models/<run folder>`).
 
 ```bash
 python src/data.py     # download BANKING77, make train/val/test splits
