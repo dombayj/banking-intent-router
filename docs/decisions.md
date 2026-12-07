@@ -185,6 +185,19 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   transformers dependency). No CRITICAL before or after.
   Decided: `trivy` added to the required checks on main (now lint, test, docker,
   trivy). `filelock` MEDIUM left as is (rule is HIGH+; kept as input for Part D).
+- **2026-12-07 (SonarQube Cloud):** org `dombayj` on the **Free plan** (the sign-up flow
+  first offered a paid Team trial with card details; declined). GitHub app limited to
+  this one repo. First Automatic Analysis of main (b41ce5d): Security 5 issues (C),
+  Reliability 2 (C), Maintainability 1, duplications 0.0%, ~1.3k lines. Osman chose
+  **CI-based analysis** over Automatic (Automatic turned off; only one can run): it gives
+  coverage, runs pinned in our pipeline, and is how a self-hosted SonarQube is used.
+  `SONAR_TOKEN` added by Osman as a repo secret (never in chat). Job `sonar` runs after
+  `test` and uses its `coverage.xml`; report-only on the first run. Coverage counts only
+  `app/` (the server); `src/` experiment scripts are analysed for issues but excluded from
+  coverage (they are run once, not tested). Local: **app/ coverage 100% (49 of 49
+  statements)**: the server is small, so 100% says little; the useful next step is
+  tests for more behaviours (Part B), not a higher number. Option for later: secretless
+  (OIDC) analysis instead of a stored token.
 
 ## Part 3 findings (LLM)
 

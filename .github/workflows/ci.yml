@@ -50,8 +50,32 @@ jobs:
           [ -f "$MODEL_DIR/model.safetensors" ] || \
             hf download "$HF_MODEL_REPO" --revision "$HF_MODEL_REVISION" --local-dir "$MODEL_DIR" \
               --include "*.json" --include "*.safetensors"
-      - name: Run tests
-        run: pytest tests/ -v
+      - name: Run tests (with coverage of the server code)
+        run: pytest tests/ -v --cov=app --cov-report=xml --cov-report=term
+      - name: Keep the coverage report (input for the sonar job)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: coverage
+          path: coverage.xml
+          retention-days: 7
+
+  # SonarQube Cloud: code quality and security analysis, plus the coverage from "test".
+  # REPORT-ONLY for now (does not wait for the quality gate); the rule gets chosen after
+  # looking at the first results, as with Trivy.
+  sonar:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 0   # full history: Sonar uses it to tell new code from old
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: coverage
+      - name: SonarQube Cloud scan
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16  # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   docker:
     runs-on: ubuntu-latest
