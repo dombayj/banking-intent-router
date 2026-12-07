@@ -183,6 +183,8 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   11 have no fix yet), **distinct HIGH with a fix 10 → 0**, distinct with any fix 55 → 30
   (5 MEDIUM, 25 LOW). Python packages with findings: 6 → 1 (`filelock`, MEDIUM/LOW, a
   transformers dependency). No CRITICAL before or after.
+  Decided: `trivy` added to the required checks on main (now lint, test, docker,
+  trivy). `filelock` MEDIUM left as is (rule is HIGH+; kept as input for Part D).
 
 ## Part 3 findings (LLM)
 
