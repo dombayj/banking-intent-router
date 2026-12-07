@@ -178,6 +178,11 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   over things we cannot change, and people learn to ignore a red CI). (3) Every GitHub
   Action pinned to a full commit SHA (version in a comment); `.github/dependabot.yml` opens
   a weekly PR when an action has a new release.
+- **2026-12-07 (Trivy after fixes, run 47827450032):** all 4 jobs green, `trivy` now
+  strict. Image: findings 280 → **225**, distinct CVEs 148 → **123**, HIGH 21 → **11** (all
+  11 have no fix yet), **distinct HIGH with a fix 10 → 0**, distinct with any fix 55 → 30
+  (5 MEDIUM, 25 LOW). Python packages with findings: 6 → 1 (`filelock`, MEDIUM/LOW, a
+  transformers dependency). No CRITICAL before or after.
 
 ## Part 3 findings (LLM)
 
