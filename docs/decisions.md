@@ -139,6 +139,12 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   still 5/5. (3) **Branch protection on main**: merging needs all 3 jobs green. CI
   installs only `requirements-dev.txt` (serve packages + pytest), not the full research
   stack. Trivy + SonarCloud come next, in the same workflow.
+- **2026-12-07 (first CI run, PR #1):** lint ✅ 5 s, docker ✅ 1 min 56 s (container
+  answered `card_arrival`, 0.992, 27 ms), **test ❌**: `ModuleNotFoundError: No module named
+  'app'`. Cause: locally the tests were run as `python -m pytest`, which puts the repo
+  root on the import path; plain `pytest` (CI, and the README's `pytest tests/`) does not,
+  so the README command had been broken all along. Fix: `pytest.ini` with
+  `pythonpath = .`. A bug CI found on its first run that local runs hid.
 
 ## Part 3 findings (LLM)
 
