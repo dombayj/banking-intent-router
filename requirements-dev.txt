@@ -1,0 +1,7 @@
+# What CI needs to test the server: the serving packages plus test tools.
+# torch is installed separately from PyTorch's CPU-only index (see .github/workflows/ci.yml).
+-r requirements-serve.txt
+httpx==0.28.1
+pytest==8.4.2
+huggingface_hub==2.2.0   # provides the hf CLI that downloads the model in CI
+pytest-cov==7.1.0        # test coverage report for SonarQube Cloud

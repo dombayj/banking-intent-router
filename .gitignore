@@ -18,3 +18,9 @@ __pycache__/
 venv/
 .ipynb_checkpoints/
 .DS_Store
+
+# Claude Code personal settings
+.claude/settings.local.json
+.ruff_cache/
+coverage.xml
+.coverage

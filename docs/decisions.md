@@ -108,6 +108,96 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   credit, ~$70-80/month worst case, then Azure switches the app off); (2) measure cold
   start, put the number in README; (3) add live link to CV bullets; (4) Osman deletes the
   unused GHCR read token if made. Later: renew student credit ~Nov 2027.
+- **2026-12-07 (add-on for a job application):** Applying to AXA IT Solutions "Trainee
+  AI Engineer" (Warsaw, posting open until 3 Jan 2027, "immediate employment"; asks for
+  Python, Copilot/Claude Code, repos prepared for AI, tests and performance measurements,
+  SonarQube/AquaScan vulnerability analysis automation, verifying AI output; Polish listed
+  as a required language). Work happens on branch `ci-and-security`, merged by PR, so
+  `main` stays working. Budget alert: Osman said not now. Plan, one part at a time:
+  **A** AI-ready repo files → **B** more tests, coverage, load test → **C** CI on GitHub
+  Actions (ruff, pytest, Docker build, Trivy, SonarCloud) → **D** LLM triage of scanner
+  findings into GitHub issues, checked by Osman → **E** CV (profile, skills, bullets,
+  availability). Aim to apply in ~1–1.5 weeks. Trivy is Aqua Security's open-source
+  scanner (Aqua = "AquaScan"); SonarCloud = hosted SonarQube.
+- **2026-12-07 (Part A decided and built):** `AGENTS.md` is the single source of truth
+  for AI assistants; `CLAUDE.md` imports it (`@AGENTS.md`) and adds only Claude-specific
+  notes; `.github/copilot-instructions.md` is a short pointer with the key rules. Extras:
+  `.github/instructions/tests.instructions.md` (Copilot rules for `tests/**` only) and
+  `.claude/settings.json` denying Read/Edit of `.env`. Limitation: that deny rule covers
+  Claude's file tools, not shell commands like `cat .env`, so CLAUDE.md also says not to
+  get around it. Committed. **Check postponed** (Osman's choice, to start CI first): fresh Copilot (VS Code;
+  Copilot Chat does not install in Cursor) and Claude Code sessions, same 5 questions,
+  fake `.env` swapped in first; do before the CV day. Next: Part C (CI) before Part B.
+- **2026-12-07 (Part C decided):** CI = GitHub Actions on every PR and push to main:
+  3 jobs, `lint` (ruff, pinned 0.17.6), `test` (pytest), `docker` (build + smoke test
+  `/health` and one `/classify`). Decisions: (1) CI gets the model from **Hugging Face
+  Hub** (public repo `dombayj/banking77-distilbert-router`, uploaded 2026-12-07, revision `d24818d`; downloaded weights checked byte-identical, tests 5/5 on them, with model card from
+  `deploy/hf/README.md`, revision pinned in `ci.yml`); not a GitHub Release, not a fake
+  model, because tests should check the real model and the Docker build needs it anyway.
+  (2) **ruff default rules** (not the stricter set): 6 issues found, all auto-fixed
+  (unused numpy import, unsorted imports, `timezone.utc` → `UTC`, stale `noqa`); tests
+  still 5/5. (3) **Branch protection on main**: merging needs all 3 jobs green. CI
+  installs only `requirements-dev.txt` (serve packages + pytest), not the full research
+  stack. Trivy + SonarCloud come next, in the same workflow.
+- **2026-12-07 (first CI run, PR #1):** lint ✅ 5 s, docker ✅ 1 min 56 s (container
+  answered `card_arrival`, 0.992, 27 ms), **test ❌**: `ModuleNotFoundError: No module named
+  'app'`. Cause: locally the tests were run as `python -m pytest`, which puts the repo
+  root on the import path; plain `pytest` (CI, and the README's `pytest tests/`) does not,
+  so the README command had been broken all along. Fix: `pytest.ini` with
+  `pythonpath = .`. A bug CI found on its first run that local runs hid.
+- **2026-12-07 (CI green, main protected):** second run all green (lint 5 s, test 1 min
+  2 s with 5/5 tests, docker 1 min 39 s). Branch protection on `main`: changes only via
+  pull request; `lint`, `test`, `docker` must pass; branch must be up to date with main;
+  applies to the repo owner too (no direct pushes to main). No approving review required
+  (solo project: you cannot approve your own PR). **Next:** Trivy job in the same PR.
+- **2026-12-07 (Trivy decided):** new CI job `trivy`, separate from `docker` (it rebuilds
+  the image, ~1.5 min, in parallel). Scans all three: image vulnerabilities + secrets in
+  the image (`trivy image`), Dockerfile misconfigurations + secrets in the repo (`trivy
+  fs`). **Report-only on the first run** (never fails CI); the failing rule is chosen after
+  seeing real findings, like a threshold chosen on validation. Results go to the repo's
+  Security tab (SARIF) and as JSON artifacts (input for Part D). Trivy is installed as
+  a pinned binary (v0.77.0) with a hard-coded SHA-256, not via `aquasecurity/trivy-action`:
+  the action's tags were hijacked in a 2026 supply-chain attack, and a pinned, checksummed
+  binary cannot change under us. Not yet a required check.
+- **2026-12-07 (first Trivy scan, run 47825795290, before fixes):** repo scan clean (no
+  misconfig, no secrets). Image: 280 findings = **148 distinct CVEs** (one CVE is listed once
+  per affected package, e.g. a util-linux CVE ×8): 0 CRITICAL, 21 HIGH, 46 MEDIUM, 81
+  LOW/UNKNOWN; 55 have a fix. HIGH with a fix: Debian OpenSSL (2 CVEs) and zstd (1);
+  Python: urllib3, msgpack, setuptools 70.3.0 (all **bundled inside pip**, not server
+  dependencies; Claude first called urllib3/msgpack runtime dependencies, then checked
+  `pip/_vendor/vendor.txt` and corrected it), setuptools 78.1.0 with its bundled wheel and
+  jaraco.context. HIGH without a fix: util-linux mount/nsenter, systemd-homed, ncurses,
+  sqlite FTS5, perl Archive::Tar: mostly local privilege escalation, not reachable in a
+  non-root container that only serves port 8000 (judgement, to be checked in Part D).
+- **2026-12-07 (Trivy fixes and rule, Osman decided all three):** (1) Dockerfile:
+  `apt-get upgrade` (OpenSSL 3.5.10, zstd deb13u1), upgrade setuptools to 84.2.1 (bundles
+  wheel 0.46.3, jaraco.context 6.1.0), uninstall pip after installing. Checked locally:
+  app answers, torch/transformers/fastapi import, pip gone. (2) CI rule: `trivy` job fails
+  on HIGH/CRITICAL vulnerabilities **with a fix**, any HIGH/CRITICAL secret, or HIGH/CRITICAL
+  Dockerfile misconfig; unfixable ones are reported only (failing on them would keep CI red
+  over things we cannot change, and people learn to ignore a red CI). (3) Every GitHub
+  Action pinned to a full commit SHA (version in a comment); `.github/dependabot.yml` opens
+  a weekly PR when an action has a new release.
+- **2026-12-07 (Trivy after fixes, run 47827450032):** all 4 jobs green, `trivy` now
+  strict. Image: findings 280 → **225**, distinct CVEs 148 → **123**, HIGH 21 → **11** (all
+  11 have no fix yet), **distinct HIGH with a fix 10 → 0**, distinct with any fix 55 → 30
+  (5 MEDIUM, 25 LOW). Python packages with findings: 6 → 1 (`filelock`, MEDIUM/LOW, a
+  transformers dependency). No CRITICAL before or after.
+  Decided: `trivy` added to the required checks on main (now lint, test, docker,
+  trivy). `filelock` MEDIUM left as is (rule is HIGH+; kept as input for Part D).
+- **2026-12-07 (SonarQube Cloud):** org `dombayj` on the **Free plan** (the sign-up flow
+  first offered a paid Team trial with card details; declined). GitHub app limited to
+  this one repo. First Automatic Analysis of main (b41ce5d): Security 5 issues (C),
+  Reliability 2 (C), Maintainability 1, duplications 0.0%, ~1.3k lines. Osman chose
+  **CI-based analysis** over Automatic (Automatic turned off; only one can run): it gives
+  coverage, runs pinned in our pipeline, and is how a self-hosted SonarQube is used.
+  `SONAR_TOKEN` added by Osman as a repo secret (never in chat). Job `sonar` runs after
+  `test` and uses its `coverage.xml`; report-only on the first run. Coverage counts only
+  `app/` (the server); `src/` experiment scripts are analysed for issues but excluded from
+  coverage (they are run once, not tested). Local: **app/ coverage 100% (49 of 49
+  statements)**: the server is small, so 100% says little; the useful next step is
+  tests for more behaviours (Part B), not a higher number. Option for later: secretless
+  (OIDC) analysis instead of a stored token.
 
 ## Part 3 findings (LLM)
 

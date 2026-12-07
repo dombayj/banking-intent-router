@@ -17,7 +17,7 @@ import json
 import platform
 import time
 import warnings
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -98,7 +98,7 @@ def versions() -> dict:
 
 def save(run_name: str, payload: dict) -> tuple[str, Path]:
     """Write results/<run_name>_<UTC timestamp>.json atomically."""
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     path = RESULTS_DIR / f"{run_name}_{stamp}.json"
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps({"run": run_name, "timestamp_utc": stamp,
