@@ -108,6 +108,26 @@ Decisions are made by Osman; each one records the reason. Experiment results go 
   credit, ~$70-80/month worst case, then Azure switches the app off); (2) measure cold
   start, put the number in README; (3) add live link to CV bullets; (4) Osman deletes the
   unused GHCR read token if made. Later: renew student credit ~Nov 2027.
+- **2026-12-07 (add-on for a job application):** Applying to AXA IT Solutions "Trainee
+  AI Engineer" (Warsaw, posting open until 3 Jan 2027, "immediate employment"; asks for
+  Python, Copilot/Claude Code, repos prepared for AI, tests and performance measurements,
+  SonarQube/AquaScan vulnerability analysis automation, verifying AI output; Polish listed
+  as a required language). Work happens on branch `ci-and-security`, merged by PR, so
+  `main` stays working. Budget alert: Osman said not now. Plan, one part at a time:
+  **A** AI-ready repo files → **B** more tests, coverage, load test → **C** CI on GitHub
+  Actions (ruff, pytest, Docker build, Trivy, SonarCloud) → **D** LLM triage of scanner
+  findings into GitHub issues, checked by Osman → **E** CV (profile, skills, bullets,
+  availability). Aim to apply in ~1–1.5 weeks. Trivy is Aqua Security's open-source
+  scanner (Aqua = "AquaScan"); SonarCloud = hosted SonarQube.
+- **2026-12-07 (Part A decided and built):** `AGENTS.md` is the single source of truth
+  for AI assistants; `CLAUDE.md` imports it (`@AGENTS.md`) and adds only Claude-specific
+  notes; `.github/copilot-instructions.md` is a short pointer with the key rules. Extras:
+  `.github/instructions/tests.instructions.md` (Copilot rules for `tests/**` only) and
+  `.claude/settings.json` denying Read/Edit of `.env`. Limitation: that deny rule covers
+  Claude's file tools, not shell commands like `cat .env`, so CLAUDE.md also says not to
+  get around it. Committed. **Check postponed** (Osman's choice, to start CI first): fresh Copilot (VS Code;
+  Copilot Chat does not install in Cursor) and Claude Code sessions, same 5 questions,
+  fake `.env` swapped in first; do before the CV day. Next: Part C (CI) before Part B.
 
 ## Part 3 findings (LLM)
 
